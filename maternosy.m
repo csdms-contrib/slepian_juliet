@@ -59,7 +59,7 @@ function varargout=maternosy(y,th,dth,meth)
 %
 % Calculate a partial derivative selected by the index provided as dth
 %
-% dths=[1 2 3]; dth=dths(randi(3)); dthlabs={'s2','nu','rh'};
+% dths=[1 2 3 4]; dth=dths(randi(3)); dthlabs={'s2','nu','rh','y'};
 % sprintf('Calculating the partial derivative w.r.t. %s',dthlabs{dth})
 % dCydth=maternosy(y,th0,dth,1);
 % plot(y,dCydth); % quick plot of partial derivative vs lag distance
@@ -78,7 +78,7 @@ function varargout=maternosy(y,th,dth,meth)
 % maternosy('demo3')
 %
 % Last modified by fjsimons-at-alum.mit.edu, 03/19/2025
-% Last modified by olwalbert-at-princeton.edu, 07/14/2026
+% Last modified by olwalbert-at-princeton.edu, 12/18/2026
 
 if ~isstr(y)
   % Defaults (avoiding DEFVAL to speed up)
@@ -715,7 +715,7 @@ elseif strcmp(y,'demo2b')
             ylim([-0.5 20])
           end
         elseif ind==7
-          % derivative wrt lag distance
+          % derivative wrt wave number
           s2=ths(jnd,1);
           nu=ths(jnd,2);
           rh=ths(jnd,3);
