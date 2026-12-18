@@ -134,7 +134,7 @@ if ~isstr(th0)
   % Bypass this procedure altogether to go for circulant embedding
   if ~isinf(params.blurs)
     try
-      Z1=varargin{1}:
+      Z1=varargin{1};
     end
     % Now construct the whole-spectral matrix
     defval('Z1',randgpn(k,dci,dcn))
