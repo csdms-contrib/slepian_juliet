@@ -92,7 +92,7 @@ function varargout=simulosl(th0,params,xver,varargin)
 % MLEOSL, LOADING, SIMULOS, EGGERS1, EGGERS2, EGGERS4, etc
 %
 % Tested on 8.3.0.532 (R2014a) and 9.0.0.341360 (R2016a)
-% Last modified by olwalbert-at-princeton.edu, 10/30/2026
+% Last modified by olwalbert-at-princeton.edu, 12/18/2026
 % Last modified by fjsimons-at-alum.mit.edu, 07/30/2026
 
 % Here is the true parameter vector and the only variable that gets used 
