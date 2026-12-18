@@ -16,7 +16,8 @@ function varargout=maternosy(y,th,dth,meth)
 %          nu    The second Matern parameter [differentiability]
 %          rh    The third Matern parameter [range in units]
 % dth      When empty, the spatial Matern covariance is calculated; otherwise, 
-%          1, 2, or 3 specifies which element of th gets differentiated
+%          1, 2, or 3 specifies which element of th gets differentiated, and 
+%          4 provides the partial derivative with respect to y
 % meth     1 straight up calculation (for finite nu) 
 %          2 analytical simplification for special values of th(end-1)
 %
@@ -117,6 +118,9 @@ if ~isstr(y)
     elseif dth==3
         % Calculate the partial derivative with respect to rho
         Cy=s2*exp(-abs(y).^2/(pi^2*rh^2)).*2*abs(y).^2/(pi^2*rh^3);
+    elseif dth==4
+        % Calculate the partial derivative with respect to y
+        Cy=-s2*exp(-abs(y).^2/(pi^2*rh^2)).*2*abs(y)/(pi^2*rh^2);
     else
         error('Not a valid partial derivative index. Ask for dth=1,2,or 3.')
     end
@@ -259,6 +263,14 @@ if ~isstr(y)
               % simplification of the derivative of the Bessel term with respect
               % to argument is made through Eq. 3.71.3 of Watson (1962)
               Cy=(s2/rh)*2^(1-nu)/gamma(nu)*argu.^(nu+1).*besselk(nu-1,argu);
+              % Supply the smallest arguments from the partial derivative for the 
+              % small argument limit of the Bessel function, see Eq. 9.6.9 of A&S
+              Cy(y==0)=0;
+          elseif dth==4
+              % The partial derivative of Cy with respect to lag distance, dCydy;
+              % simplification of the derivative of the Bessel term with respect
+              % to argument is made through Eq. 3.71.3 of Watson (1962)
+              Cy=-(s2./y).*2^(1-nu)./gamma(nu).*argu.^(nu+1).*besselk(nu-1,argu);
               % Supply the smallest arguments from the partial derivative for the 
               % small argument limit of the Bessel function, see Eq. 9.6.9 of A&S
               Cy(y==0)=0;
@@ -511,7 +523,7 @@ elseif strcmp(y,'demo1')
     ylabel('MATERNOS 2s FFT(MATERNOSY)')
 elseif strcmp(y,'demo2')
     clf
-    th0 = [1 3.9 20]; p = []; p.NyNx = [256 256]; p.dydx = [1 1];
+    th0 = [1.3 0.33 20]; p = []; p.NyNx = [256 256]; p.dydx = [1 1];
 
     y = linspace(0,sqrt(prod(p.dydx)*prod(p.NyNx)),1000);
     xels=[0 min(6*pi*th0(3),max(y))];
@@ -521,8 +533,8 @@ elseif strcmp(y,'demo2')
     labs={'\sigma^2','\nu','\rho'};
     % Calculate Matern Covariance derivatives
     for index=1:3
-        ah1(index)=subplot(2,3,index);
-        pc(index)=plot(y,maternosy(y,th0,1),'k','LineWidth',1); hold on
+        ah1(index)=subplot(2,4,index);
+        pc(index)=plot(y,maternosy(y,th0),'k','LineWidth',1); hold on
         % Let's add a few neighbors
 
         % Percentage perturbation in each of the three parameters 
@@ -540,11 +552,29 @@ elseif strcmp(y,'demo2')
         ylabel('covariance C(y)')
         xlabel('lag y')
                 
-        ah2(index)=subplot(2,3,index+3);
-        % Calculate derivative
+        % Calculate derivative analytically
         if index==2; keyboard; end
         zdiff=maternosy(y,th0,index);
-        pd(index)=plot(y,zdiff,'k');
+
+        % Calculate derivative numerically
+        h=eps^(1/3)*th0(index); 
+        if index==2
+          while abs(mod(th0(2)+h,1))<1e-10 | abs(mod(th0(2)-h,1))<1e-10
+            h=2*h;
+          end
+        end
+        % Parameters evaluated for step-size around th
+        thl=th0;thl(index)=thl(index)-h;
+        thr=th0;thr(index)=thr(index)+h;
+        % Autocovariance evaluated around th(2)
+        ndiff=(maternosy(y,thr)-maternosy(y,thl))/(2*h);
+        difer(zdiff-ndiff,8)
+
+        % Plot the Matern parameter derivatives in the second row
+        ah2(index)=subplot(2,4,index+4);
+        pd(index)=plot(y,zdiff,'k'); pd(index).LineWidth=5;
+        hold on
+        pnd(index)=plot(y,ndiff,'g.');
         ylim(halverange(zdiff,105,NaN))
 
         % if index==2
@@ -557,6 +587,41 @@ elseif strcmp(y,'demo2')
         xlabel('lag y')
         xlim(xels)
     end
+    % with respect to lag distance
+    ah1(4)=subplot(2,4,4);
+    pc(4)=plot(y,maternosy(y,th0),'k','LineWidth',1); hold on
+    pc1(4)=plot(y,maternosy(y+1/20,th0),'r');
+    pc2(4)=plot(y,maternosy(y-1/20,th0),'b'); hold off
+    ylim([0 th0(1)]+[-1 1]*th0(1)/20)
+    xlim(xels)
+    grid on
+    ylabel('covariance C(y)')
+    xlabel('lag y')
+
+    % Calculate derivative analytically
+    zdiff=maternosy(y,th0,4);
+
+    % Calculate derivative numerically
+    h=eps^(1/3)*unique(round(diff(y),8));
+    % Lag evaluated for step-size around y
+    yl=y;yl=y-h;
+    yr=y;yr=y+h;
+    % Autocovariance evaluated y
+    keyboard
+    ndiff=(maternosy(yr,th0)-maternosy(yl,th0))/(2*h);
+    difer(zdiff-ndiff,8)
+
+    % Plot the Matern parameter derivatives in the second row
+    ah2(4)=subplot(2,4,8);
+    pd(4)=plot(y,zdiff,'k'); pd(4).LineWidth=5;
+    hold on
+    pnd(4)=plot(y,ndiff,'g.');
+    ylim(halverange(zdiff,105,NaN))
+    grid on
+    ylabel('covariance derivative dC(y)/dy')
+    xlabel('lag y')
+    xlim(xels)
+
     longticks([ah1 ah2],2)
 elseif strcmp(y,'demo2b')
     clf;set(gcf,'InnerPosition',[1 1000 1100 650])
